@@ -1,0 +1,45 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Setup Android
+        uses: android-actions/setup-android@v3
+
+      - name: Extract ZIP
+        run: |
+          mkdir source
+          unzip -q BrawlDodgeAssistant-Android*.zip -d source
+
+      - name: Build APK
+        run: |
+          FILE=$(find source -name settings.gradle -o -name settings.gradle.kts | head -1)
+          DIR=$(dirname "$FILE")
+          gradle -p "$DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrawlDodgeAssistant-APK
+          path: source/**/build/outputs/apk/debug/*.apk
